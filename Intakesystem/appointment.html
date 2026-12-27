@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Book an Appointment</title>
 <style>
   body {
@@ -160,7 +161,48 @@
   opacity: 0.6;
   cursor: wait;
 }
+@media (max-width: 600px) {
+  body {
+    display: block;
+    box-sizing: border-box;
+    padding: 12px;
+  }
 
+  .form-wrapper { width: 100%; }
+
+  /* Tabs become a two-column grid */
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+    max-width: 420px;
+  }
+  .tabs button {
+    margin: 0;
+    padding: 10px 8px;
+    min-height: 48px;
+  }
+  .tabs button:last-child { grid-column: 1 / -1; }
+  .tabs br { display: none; }
+
+  form {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 420px;
+    padding: 20px 16px;
+  }
+
+  /* 16px text stops iPhones zooming in when a field is tapped */
+  input, select, textarea, button { font-size: 16px; }
+  input, select, button { min-height: 44px; }
+
+  /* Payment fields stack when there isn't room side by side */
+  #billingForm div[style*="display:flex"] > div { flex: 1 1 140px; }
+
+  .auth-card { padding: 24px 18px; }
+}
+  
 </style>
 </head>
   
