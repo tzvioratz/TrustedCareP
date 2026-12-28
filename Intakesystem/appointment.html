@@ -1104,103 +1104,87 @@ function formatDateTime(date, time) {
       params.get("client")
     );
   }
-  if (selectedFormId === "accsessForm"){
-    fillField(
-      "accsessForm",
-      "clientID",
-      params.get("client")
-    );
-    
-    if (params.get("reason") == 1 ) {
-      document.getElementById("accessReason").value = "Post-appointment administration";
+    if (selectedFormId === "accsessForm") {
+    const id = params.get("client") || params.get("clientId");
+    fillField("accsessForm", "clientID", id);
+
+    if (params.get("reason") == 1) {
+      document.getElementById("accessReason").value =
+        "Post-appointment administration";
     }
-    if (params.get("client") !=""){
-      document.getElementById('clientInfoContainer').style.display = 'none';
-       document.getElementById('clientInfoContainer').querySelectorAll("input").forEach(field => {
-    field.required = false;
-  });
+
+    if (id) {
+      const box = document.getElementById("clientInfoContainer");
+      box.style.display = "none";
+      box.querySelectorAll("input").forEach(f => f.required = false);
     }
   }
 
 }());
   
-  //if used ID, get first,last,phone
-  
+  // If the link has a client ID, fill every form and hide name/phone
   async function loadClientFromURL() {
-    
-  const params = new URLSearchParams(window.location.search);
-  const clientId = params.get("clientId");
+    const params = new URLSearchParams(window.location.search);
+    const clientId = params.get("client") || params.get("clientId");
+    if (!clientId) return;
 
-  if (!clientId) return;
-   //If client ID show loader 
-  const loader = document.getElementById('loading-overlay');
-  loader.style.display = 'flex';
-  const formChoice = (params.get("form") || "booking").toLowerCase();
+    const loader = document.getElementById("loading-overlay");
+    loader.style.display = "flex";
 
-  const formIds = {
-    booking: "bookingForm",
-    cancel: "cancelForm",
-    billing: "billingForm",
-    persc: "perscribeForm",
-    access: "accsessForm"
-  };
+    try {
+      const client = await callBackend("GET", {
+        action: "getClient",
+        clientId
+      });
 
-  const formId = formIds[formChoice];
-
- if (!formId || !document.getElementById(formId)) {
-  loader.style.display = "none";
-  alert("Invalid form type.");
-  return;
-}
-
-  showForm(formId);
-
-  try {
-    const client = await callBackend("GET", {
-  action: "getClient",
-  clientId
-});
-
-    if (!client) {
-      alert("Client not found.");
-      return;
-    }
-
-    const form = document.getElementById(formId);
-
-    // Update these mappings to match your actual columns A-C.
-    const fieldMap = {
-      colA: "firstName",
-      colB: "lastName",
-      colC: "phone"
-    };
-
-    for (const [column, fieldName] of Object.entries(fieldMap)) {
-      const field = form.querySelector(`[name="${fieldName}"]`);
-
-      if (field && client[column] != null) {
-        field.value = client[column];
-        field.dispatchEvent(new Event("input", { bubbles: true }));
-        field.dispatchEvent(new Event("change", { bubbles: true }));
+      if (!client) {
+        alert("Client not found.");
+        return;
       }
-    }
 
-    if (formId === "cancelForm") {
-      loadAppointments();
-    }
+      // Columns A-C of your client sheet
+      const values = {
+        firstName: client.colA,
+        lastName: client.colB,
+        phone: client.colC
+      };
 
- } catch (error) {
-    console.error("Client lookup failed:", error);
-    alert(
-      "Unable to load client information.\n\n" + error.message
-    );
-  } finally {
-    loader.style.display = "none";
+      ["bookingForm", "cancelForm", "billingForm"].forEach(formId => {
+        const form = document.getElementById(formId);
+
+        Object.entries(values).forEach(([name, value]) => {
+          const field = form.querySelector(`[name="${name}"]`);
+          // If a value is missing, leave the box visible to type in
+          if (!field || value == null || value === "") return;
+
+          field.value = value;
+          field.style.display = "none";
+          field.previousElementSibling.style.display = "none"; // label
+        });
+      });
+
+      document.getElementById("clientID").value = clientId; // post notes
+
+      // Show who the patient is, since the boxes are hidden
+      document.querySelectorAll(".tab-form").forEach(form => {
+        const banner = document.createElement("p");
+        banner.style.textAlign = "center";
+        banner.textContent =
+          `Patient: ${values.firstName ?? ""} ${values.lastName ?? ""}`;
+        form.querySelector("h2").after(banner);
+      });
+
+      loadAppointments(); // fills the cancel dropdown
+
+    } catch (error) {
+      console.error("Client lookup failed:", error);
+      alert("Unable to load client information.\n\n" + error.message);
+    } finally {
+      loader.style.display = "none";
+    }
   }
-}
 
-window.addEventListener("DOMContentLoaded", loadClientFromURL);
-</script>
+  window.addEventListener("DOMContentLoaded", loadClientFromURL);</script>
 <script
   src="https://accounts.google.com/gsi/client"
   async
