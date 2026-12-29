@@ -265,11 +265,12 @@
   
   
   
-
-<label for="appointmentTime">Time</label>
-<select name="appointmentTime" id="appointmentTime" required>
+<label>Time</label>
+<div id="timePicker"></div>
+<select name="appointmentTime" id="appointmentTime" required tabindex="-1">
   <option value="">Select a time</option>
 </select>
+
   
   
   
@@ -481,33 +482,95 @@
   <div class="spinner"></div>
 </div>
   
+<style>
+  /* Hidden, but still submits the value and enforces "required" */
+  #appointmentTime {
+    position: absolute; opacity: 0; pointer-events: none;
+    width: 1px !important; height: 1px; min-height: 0 !important; padding: 0;
+  }
+  #timePicker .grid { display: grid; gap: 6px; margin-top: 6px; }
+  #timePicker .hours { grid-template-columns: repeat(4, 1fr); }
+  #timePicker .minutes {
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid #ddd; padding-top: 8px;
+  }
+  #timePicker button {
+    margin: 0; padding: 8px 2px; font-weight: normal;
+    background: white; color: #333; border: 1px solid #ccc;
+  }
+  #timePicker button.open { border: 2px solid #4da6ff; }
+  #timePicker button.selected { background: #4da6ff; color: white; }
+</style>
 
-  
-  <!--
-  <script>
-  window.addEventListener('DOMContentLoaded', () => {
-  const forms = document.querySelectorAll('form');
-  const loader = document.getElementById('loading-overlay');
+<script>
+(function () {
+  const select = document.getElementById("appointmentTime");
+  const picker = document.getElementById("timePicker");
+  let openHour = null;
 
-  forms.forEach((form) => {
-    form.addEventListener('submit', () => {
-      // Force the display to flex
-      loader.style.display = 'flex';
-      console.log("Form submitted, loader should show.");
-    });
-  });
+  function addButton(parent, text, onClick) {
+    const b = document.createElement("button");
+    b.type = "button"; // don't submit the form
+    b.textContent = text;
+    b.onclick = onClick;
+    parent.appendChild(b);
+    return b;
+  }
 
-  // Fix for the 'Back' button
-  window.addEventListener('pageshow', (event) => {
-    if (event.persisted) {
-      loader.style.display = 'none';
+  function addGrid(className) {
+    const div = document.createElement("div");
+    div.className = "grid " + className;
+    picker.appendChild(div);
+    return div;
+  }
+
+  function render() {
+    const times = [...select.options].map(o => o.value).filter(Boolean);
+    picker.innerHTML = "";
+
+    if (!times.length) {
+      const ready = document.getElementById("appointmentDate").value &&
+        document.querySelector("select[name='lengthMinutes']").value;
+      picker.textContent = !ready ? "Choose a type and date first."
+        : select.disabled ? "Loading times..."
+        : "No open times that day.";
+      return;
     }
-  });
-});
-  
-  
-  </script>
-  -->
+
+    const hourOf = t => t.split(":")[0];
+    const hours = [...new Set(times.map(hourOf))];
+    const hourGrid = addGrid("hours");
+
+    hours.forEach(h => {
+      const b = addButton(hourGrid, formatTime(h + ":00").replace(":00", ""), () => {
+        openHour = h;
+        render();
+      });
+      if (h === openHour) b.classList.add("open");
+      if (select.value && hourOf(select.value) === h) b.classList.add("selected");
+    });
+
+    if (!hours.includes(openHour)) return;
+
+    const minuteGrid = addGrid("minutes");
+    times.filter(t => hourOf(t) === openHour).forEach(t => {
+      const b = addButton(minuteGrid, formatTime(t), () => {
+        select.value = t;
+        render();
+      });
+      if (select.value === t) b.classList.add("selected");
+    });
+  }
+
+  // Redraw whenever loadTimes() changes the hidden dropdown
+  new MutationObserver(() => setTimeout(() => {
+    openHour = select.value ? select.value.split(":")[0] : null;
+    render();
+  })).observe(select, { childList: true, attributes: true });
+
+  render();
+})();
+</script>
   <script>
   let oauthClient;
   let accessToken = null;
