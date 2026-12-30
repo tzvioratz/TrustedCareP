@@ -862,14 +862,9 @@ chkRecordBtn.addEventListener("click", function () {
         }
 
       } catch (error) {
-        console.error("Form submission failed:", error);
-
-        alert(
-          "Unable to submit the form or read the server response. " +
-          "Please try again."
-        );
-
-      } finally {
+  console.error("Form submission failed:", error.message, error.stack);
+  alert("Problem: " + error.message);
+} finally {
         // Always hide the spinner
         loader.style.display = "none";
       }
