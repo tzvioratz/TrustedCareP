@@ -853,7 +853,7 @@ chkRecordBtn.addEventListener("click", function () {
 
         // Display the response in a popup
         //alert(message || "Request completed.");
-        alert(message || "Request completed.");
+        alert("Booking failed: " + error.message);
 
         const match = message.match(/https?:\/\/[^\s]+/);
 
