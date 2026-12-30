@@ -839,36 +839,29 @@ chkRecordBtn.addEventListener("click", function () {
   const loader = document.getElementById("loading-overlay");
 
   forms.forEach(form => {
-    form.addEventListener("submit", async function (e) {
-      e.preventDefault(); // Prevent navigation to Apps Script
+form.addEventListener("submit", async function (e) {
+  e.preventDefault();
+  if (!form.reportValidity()) return;
 
-      if (!form.reportValidity()) return;
+  loader.style.display = "flex";
 
-      loader.style.display = "flex";
+  try {
+    const data = Object.fromEntries(new FormData(form));
+    const message = await callBackend("POST", data);
 
-      try {
-        const data = Object.fromEntries(new FormData(form));
+    alert(message || "Request completed.");
 
-        const message = await callBackend("POST", data);
+    const match = String(message || "").match(/https?:\/\/[^\s]+/);
+    if (match) window.open(match[0], "_blank");
 
-        // Display the response in a popup
-        //alert(message || "Request completed.");
-        alert("Booking failed: " + error.message);
+  } catch (error) {
+    console.error("Form submission failed:", error);
+    alert("Problem: " + error.message);
 
-        const match = message.match(/https?:\/\/[^\s]+/);
-
-        if (match) {
-          window.open(match[0], "_blank");
-        }
-
-      } catch (error) {
-  console.error("Form submission failed:", error.message, error.stack);
-  alert("Problem: " + error.message);
-} finally {
-        // Always hide the spinner
-        loader.style.display = "none";
-      }
-    });
+  } finally {
+    loader.style.display = "none";
+  }
+});
   });
 
   // Hide the spinner when returning to this page
